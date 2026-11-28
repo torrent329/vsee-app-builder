@@ -20,6 +20,7 @@ The signed catalog adds these reviewed versions when **Check compatibility** has
 | Heat Live | 6.0.0 | `Heat-Live-V6-Owner-6.0.0.apk` |
 | Heat Live | 6.0.2 | `Heat-Live-V6-Owner-6.0.2.apk` |
 | HeatVod | 6.9.9 | `HeatVod-V6-Owner-6.9.9.apk` |
+| HeatVod | 7.0.2 | `HeatVod-V6-Owner-7.0.2.apk` |
 | Live Ultra | 5.8.1 | `Live-Ultra-V6-Owner-5.8.1.apk` |
 | Live Ultra+ | 5.8.1 | `Live-Ultra-Plus-V6-Owner-5.8.1.apk` |
 
