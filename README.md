@@ -16,6 +16,8 @@ On 2026-11-18, the builder matched the V6 Plus's original Heat Live 6.0.2 and ex
 
 On 2026-11-28, the builder matched all six installed originals on a V6 Plus with HeatVod 7.0.2 and exported HeatVod alone. The generated APK passed signature and package checks, installed beside the original on the source V6 Plus, and opened its VOD home screen with catalog artwork. The temporary test installation was removed afterward; the ADB port remained open. Playback on a separate device was not tested for this update.
 
+On 2026-12-15, catalog revision 6 let the same 0.7.19 builder match HeatVod 7.0.3 on the V6 Plus and export that app alone. The generated APK installed beside the original and opened a populated VOD home screen on the source box. The temporary installation was removed, and ADB stayed open. Separate-device playback was not tested.
+
 ## Use on your own box
 
 1. Use a V6 with the original apps you want to build installed and working. Heat Live must be present to read the box setup. See [supported versions](docs/SUPPORTED-APPS.md).
