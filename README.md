@@ -6,7 +6,7 @@ The screen has two actions: **Check compatibility** and **Make APKs**. The build
 
 ## Current status
 
-Version **0.7.19** (`versionCode` 26) checks for signed compatibility updates every time the owner selects **Check compatibility**. Catalog revision 6 adds HeatVod 7.0.3 and retains the earlier reviewed versions. The builder can use an already open, verified root ADB session without closing it, and starts temporary access when ADB is off. It still rejects an unreviewed app update. See [what changed in 0.7.19](docs/RELEASE-0.7.19.md), [the 7.0.3 compatibility update](docs/COMPATIBILITY-2026-12-15.md), and [supported versions](docs/SUPPORTED-APPS.md).
+Version **0.7.20** (`versionCode` 27) checks for signed compatibility updates every time the owner selects **Check compatibility**. Catalog revision 6 adds HeatVod 7.0.3 and retains the earlier reviewed versions. The builder can use an already open, verified root ADB session without closing it, and starts temporary access when ADB is off. It still rejects an unreviewed app update. See [what changed in 0.7.20](docs/RELEASE-0.7.20.md), [the 7.0.3 compatibility update](docs/COMPATIBILITY-2026-12-15.md), and [supported versions](docs/SUPPORTED-APPS.md).
 
 On 2026-10-16, the builder matched all six installed originals on a V6 Plus with Heat Live 5.9.5. Selecting Heat Live alone saved one APK to Downloads. That APK passed signature checks, installed, and launched to the standard Android media permission screen on the source Plus. At the owner's request, this update was not tested for playback on a separate device.
 
