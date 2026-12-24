@@ -28,6 +28,8 @@ final class CompatibilityUpdates {
             "https://raw.githubusercontent.com/torrent329/vsee-app-builder/main/compatibility/catalog.json";
     private static final String PUBLIC_KEY_BASE64 =
             "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA2g0ZBp3b32qph6OnPibezb8jvYxY/d8FdW8MGpX09qucZppGhj2gj0e/AvLoC7MKPFoA8M4TV/tnwberp8bf/V5ifDqIU3hgqwNWbCXh0t5oSCwwkgAvxU+dyVSdkCW3nqPnqrnotGVxxkcWOQ1lz7hxAuUjZIj9nG9dgcIgvArMddMvZU2Qeldxut83NAuf+UKYm+GEdqjSx6ucnnayzVwaem54GFLyr3XRhPo/tNenwaFWowfmh7qzsVsuP4fFyulZVkxCSUbCzd3WYO2obC7sf56bHGx6EqueWvsPjkyXbbyXUIxvpApD2fodf9+qRD71W5/URSx5hFzk810vVr/hpxABeY8iL1OaNfjEvFEyYcQcsPJtzCz/rU3OpGD0Ln3wNr0OjDPtbFnw/lX9b1ao/kjVGrUmymXxFUGRnlYsh3/LaAgx7S2RVWcYGcnJjSEVrMpPreDPGX/y9uziE19AQzt8yKUq6exTWWtM4MWzRGdlntfLwHWV36ajfMarAgMBAAE=";
+    private static final String NEXT_PUBLIC_KEY_BASE64 =
+            "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAwvwUhz+2IT+QilFhsvzr60CS/lmAumMGgHmp6kIe7loEBRJ6TyJHAOeHi+IdIHcgVnKSGmGNXTFIAbfxDnRpK+p0MSWMVxfrG85Dm5KehDgoSB+SlDPtvfV8zRiPqayVJf7Rl/WQwa+6/R6YZjT1RvlqJtbBPDme709XCoQvKxPUNq31smmBLsEhY9y3nwqN9lcY28v86LAgxLDsJwpPJ1xs42kLp4rLrEHXm1Dz1qvlKsge4X3bzjFUXy06TvVinXyNoEZKi0RKnPLKdf+EwoOVwCfTh24NTtDlWwKA7LDO7KtOVMfwQqhX/cBClZR1e+NZ9kaDycJT168rwOVF7lI71kq4+PGfQO7182jgZmc+AdChzxlr+OjKeBeJXP+JiUfTV99xvGNaYdlft3J4l4a8AU66K4ry7g9IYB6qvKNRznnGEXCd83xP5cEDYuq2gnF/fk3NehmIApCSknNvCodS4lmEdJDSAC/jpxvfYGGtMu+/bVzHAQ93egk1NAaHAgMBAAE=";
     private static final String PREFS = "compatibility_updates";
     private static final int MAX_CATALOG_BYTES = 64 * 1024;
     private static final int MAX_TEMPLATE_BYTES = 64 * 1024 * 1024;
@@ -142,12 +144,19 @@ final class CompatibilityUpdates {
         byte[] signatureBytes = Base64.decode(signed.getString("signature"), Base64.DEFAULT);
         if (payloadBytes.length == 0 || payloadBytes.length > MAX_CATALOG_BYTES
                 || signatureBytes.length != 384) throw new IllegalArgumentException();
-        PublicKey key = KeyFactory.getInstance("RSA").generatePublic(
-                new X509EncodedKeySpec(Base64.decode(PUBLIC_KEY_BASE64, Base64.DEFAULT)));
-        Signature verifier = Signature.getInstance("SHA256withRSA");
-        verifier.initVerify(key);
-        verifier.update(payloadBytes);
-        if (!verifier.verify(signatureBytes)) throw new IllegalArgumentException();
+        boolean validSignature = false;
+        for (String encodedKey : new String[]{PUBLIC_KEY_BASE64, NEXT_PUBLIC_KEY_BASE64}) {
+            PublicKey key = KeyFactory.getInstance("RSA").generatePublic(
+                    new X509EncodedKeySpec(Base64.decode(encodedKey, Base64.DEFAULT)));
+            Signature verifier = Signature.getInstance("SHA256withRSA");
+            verifier.initVerify(key);
+            verifier.update(payloadBytes);
+            if (verifier.verify(signatureBytes)) {
+                validSignature = true;
+                break;
+            }
+        }
+        if (!validSignature) throw new IllegalArgumentException();
         JSONObject payload = new JSONObject(new String(payloadBytes, StandardCharsets.UTF_8));
         if (payload.getInt("format") != 1 || payload.getInt("revision") < 1) {
             throw new IllegalArgumentException();

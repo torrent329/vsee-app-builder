@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 6,
+  "revision": 7,
   "entries": [
     {
       "originalPackage": "com.google.heatlive",
@@ -139,6 +139,38 @@
       "payloadSha256": "b176a0c7f5bfa530aeca7e87654e90cfebd550e5bfb914f57c666c87ab4739a4",
       "templateSha256": "56cd7d41e2867aa3b68704f0dc141d24d18782b91406c87726cb0d99ad11bc89",
       "templateUrl": "https://raw.githubusercontent.com/torrent329/vsee-app-builder/main/compatibility/templates/heatvod-703-template.apk",
+      "templateEntries": 1471,
+      "minSdk": 26,
+      "lib32Sha256": "39107c0a48939deb9216ab532f0388d84a5d8b9e0fcbdea8289a698e5d04e179",
+      "lib64Sha256": "15b533a7c09ac1ec4f6e524d93780fcf50560e46bcb941895f7a3c2de35490ed",
+      "pin32Offset": 732809,
+      "pin64Offset": 1004476
+    },
+    {
+      "originalPackage": "com.google.heatlive",
+      "versionName": "6.1.3",
+      "versionCode": 613,
+      "originalBytes": 26016915,
+      "originalSha256": "8f98b3c7ef8df4ccbb1bf171cbce76abc2c7eb0c97993c99c826c08861add4df",
+      "payloadSha256": "d31855542a36744a99c45df5c500c5f8009d7a0aa99381a4c51a326c57a42395",
+      "templateSha256": "68de113b9d30e82b89f740ff5d32fe6f9720bc855966c638c289acee397142d5",
+      "templateUrl": "https://raw.githubusercontent.com/torrent329/vsee-app-builder/main/compatibility/templates/heat-live-613-template.apk",
+      "templateEntries": 1813,
+      "minSdk": 26,
+      "lib32Sha256": "39107c0a48939deb9216ab532f0388d84a5d8b9e0fcbdea8289a698e5d04e179",
+      "lib64Sha256": "15b533a7c09ac1ec4f6e524d93780fcf50560e46bcb941895f7a3c2de35490ed",
+      "pin32Offset": 732809,
+      "pin64Offset": 1004476
+    },
+    {
+      "originalPackage": "com.google.heatvod",
+      "versionName": "7.0.5",
+      "versionCode": 705,
+      "originalBytes": 22259977,
+      "originalSha256": "7d72a5052f85c224552bec21884eae392a33ddd88d199cbec6790453fa438629",
+      "payloadSha256": "903dfdbcb25a000e54a7b0aa9c2760f09e343150d2c8e9cd9bfadf45dfeef657",
+      "templateSha256": "2fc03b1145c96356eaa1da63f9835822db276ca777775cf213bc824fd96e2ff4",
+      "templateUrl": "https://raw.githubusercontent.com/torrent329/vsee-app-builder/main/compatibility/templates/heatvod-705-template.apk",
       "templateEntries": 1471,
       "minSdk": 26,
       "lib32Sha256": "39107c0a48939deb9216ab532f0388d84a5d8b9e0fcbdea8289a698e5d04e179",
