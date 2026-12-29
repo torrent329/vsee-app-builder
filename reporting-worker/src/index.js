@@ -156,6 +156,10 @@ export default {
       + "error_stage, report_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
     ).bind(caseId, report.report_id, new Date().toISOString(), day, bucket,
       report.builder_version, report.error_stage, JSON.stringify(report)).run();
+    if (request.headers.get("X-Builder-Report-Protocol") === "2") {
+      return json({ received: true }, 201);
+    }
+    // Builders through 0.7.22 require this receipt to recognize success.
     const saved = await env.DB.prepare(
       "SELECT case_id FROM builder_issues WHERE report_id = ?"
     ).bind(report.report_id).first();

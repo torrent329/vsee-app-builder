@@ -63,6 +63,7 @@ function request(report, headers = {}) {
   return new Request("https://reports.torrentstech.com/issue", {
     method: "POST",
     headers: { "content-type": "application/json", "CF-Connecting-IP": "203.0.113.2",
+      "X-Builder-Report-Protocol": "2",
       ...headers },
     body: JSON.stringify(report),
   });
@@ -75,7 +76,7 @@ test("a firmware mismatch report is accepted without owner secrets", async () =>
   assert.equal(validateReport(report), true);
   const response = await worker.fetch(request(report), env);
   assert.equal(response.status, 201);
-  assert.match((await response.json()).case_id, /^[a-f0-9-]{36}$/);
+  assert.deepEqual(await response.json(), { received: true });
   assert.equal(db.rows.length, 1);
   assert.equal(db.rows[0].report.heat_live_checks.firmware_matches, false);
   assert.equal(db.rows[0].report.generated_apk, undefined);
@@ -93,13 +94,23 @@ test("bad and oversized reports are rejected", async () => {
   assert.equal(env.DB.rows.length, 0);
 });
 
-test("repeat submissions keep one case and per-IP daily limit applies", async () => {
+test("existing builders still receive their legacy receipt", async () => {
+  const db = database();
+  const env = { DB: db, REPORT_SALT: "test-salt" };
+  const response = await worker.fetch(request(sample(),
+    { "X-Builder-Report-Protocol": "1" }), env);
+  assert.equal(response.status, 201);
+  assert.match((await response.json()).case_id, /^[a-f0-9-]{36}$/);
+});
+
+test("repeat submissions do not duplicate reports and per-IP daily limit applies", async () => {
   const db = database();
   const env = { DB: db, REPORT_SALT: "test-salt" };
   const first = sample();
   const one = await (await worker.fetch(request(first), env)).json();
   const again = await (await worker.fetch(request(first), env)).json();
-  assert.equal(one.case_id, again.case_id);
+  assert.deepEqual(one, { received: true });
+  assert.deepEqual(again, { received: true });
   assert.equal(db.rows.length, 1);
   for (let n = 1; n < 5; n++) {
     const next = sample();

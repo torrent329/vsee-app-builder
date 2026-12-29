@@ -4,13 +4,16 @@ This Cloudflare Worker receives the builder's opt-in technical reports at
 `https://vsee-builder-reports.torrent329.workers.dev/issue`. Reports are stored in a private D1
 database. There is no public endpoint to list or read submitted reports.
 
-The builder displays every field before manual submission. Automatic reporting
+The builder displays diagnostic fields before manual submission; an internal
+random submission ID is omitted from that preview. Automatic reporting
 is off until the owner enables it in that dialog. Reports contain the builder
 version, firmware build identifier, installed original app versions and file
 hashes, and check results. They do not contain serial numbers, account data,
 private app data, generated APKs, or signing keys. The server uses a salted
 daily hash of the network IP for basic rate limiting; it does not store the raw
 IP. Cloudflare itself may retain ordinary request logs under your account.
+Builder 0.7.23 requests a generic acknowledgement. Older 0.7.22 clients
+still receive their previous receipt format so existing installs can submit.
 
 ## Deploy
 
@@ -28,7 +31,7 @@ IP. Cloudflare itself may retain ordinary request logs under your account.
 Use Cloudflare D1 in your dashboard to review reports. For example:
 
 ```sql
-SELECT case_id, created_at, builder_version, error_stage, report_json
+SELECT created_at, builder_version, error_stage, report_json
 FROM builder_issues ORDER BY created_at DESC LIMIT 20;
 ```
 

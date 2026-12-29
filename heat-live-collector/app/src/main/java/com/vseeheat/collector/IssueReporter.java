@@ -17,7 +17,6 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -135,7 +134,7 @@ final class IssueReporter {
         return name + " (app Downloads)";
     }
 
-    static String upload(JSONObject report) throws IOException {
+    static void upload(JSONObject report) throws IOException {
         byte[] data = bytes(report);
         HttpURLConnection connection = (HttpURLConnection) new URL(ENDPOINT).openConnection();
         connection.setInstanceFollowRedirects(false);
@@ -144,20 +143,12 @@ final class IssueReporter {
         connection.setReadTimeout(6000);
         connection.setDoOutput(true);
         connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+        connection.setRequestProperty("X-Builder-Report-Protocol", "2");
         connection.setFixedLengthStreamingMode(data.length);
         try {
             try (OutputStream out = connection.getOutputStream()) { out.write(data); }
             int status = connection.getResponseCode();
             if (status != 201) throw new IOException("Report server returned " + status);
-            try (InputStream in = connection.getInputStream()) {
-                byte[] answer = readLimited(in, 1024);
-                String id = new JSONObject(new String(answer, StandardCharsets.UTF_8))
-                        .optString("case_id", "");
-                if (!id.matches("[a-f0-9-]{36}")) throw new IOException("Invalid report receipt");
-                return id;
-            } catch (JSONException error) {
-                throw new IOException("Invalid report receipt", error);
-            }
         } finally {
             connection.disconnect();
         }
@@ -167,17 +158,6 @@ final class IssueReporter {
         byte[] data = report.toString().getBytes(StandardCharsets.UTF_8);
         if (data.length > MAX_REPORT_BYTES) throw new IOException("Report is too large");
         return data;
-    }
-
-    private static byte[] readLimited(InputStream in, int limit) throws IOException {
-        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-        byte[] block = new byte[256];
-        int count;
-        while ((count = in.read(block)) != -1) {
-            if (out.size() + count > limit) throw new IOException("Reply is too large");
-            out.write(block, 0, count);
-        }
-        return out.toByteArray();
     }
 
     private static String version(Context context) {

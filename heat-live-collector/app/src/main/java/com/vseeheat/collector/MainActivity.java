@@ -212,7 +212,7 @@ public final class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(5)));
         workProgress.setVisibility(View.GONE);
 
-        reportButton = addButton(messages, "Report an issue");
+        reportButton = addButton(messages, "Submit issue");
         LinearLayout.LayoutParams reportLayout = (LinearLayout.LayoutParams)
                 reportButton.getLayoutParams();
         reportLayout.width = dp(220);
@@ -472,7 +472,7 @@ public final class MainActivity extends Activity {
                                     : "Heat Live setup needs attention");
                             heroBody.setText(unknownBox
                                     ? "Box model or firmware differs from the tested V6 Plus. "
-                                            + "Select Report an issue to send the exact checks. "
+                                            + "Select Submit issue to send the exact checks. "
                                             + "Another reset is unlikely to help."
                                     : result.trustedUpdateDetected()
                                     ? "The original live TV app has changed to version "
@@ -678,7 +678,7 @@ public final class MainActivity extends Activity {
         box.setPadding(dp(25), dp(20), dp(25), dp(20));
         box.setBackground(roundRect(Color.rgb(24, 39, 50),
                 Color.rgb(55, 112, 121), 16));
-        TextView heading = add(box, "Report an issue", 24, Color.WHITE, 8);
+        TextView heading = add(box, "Submit issue", 24, Color.WHITE, 8);
         heading.setTypeface(null, Typeface.BOLD);
         add(box, "Review the report below before sending. It includes the builder version, "
                         + "box model and firmware, original app versions and file hashes, "
@@ -686,9 +686,12 @@ public final class MainActivity extends Activity {
                         + "serial numbers, private app data, or generated APKs. "
                         + "The report server will see your network IP when you send it.",
                 13, Color.rgb(190, 209, 220), 10);
-        String reportPreview;
-        try { reportPreview = report.toString(2); }
-        catch (org.json.JSONException ignored) { reportPreview = report.toString(); }
+        String reportPreview = "Preview unavailable";
+        try {
+            JSONObject visible = new JSONObject(report.toString());
+            visible.remove("report_id");
+            reportPreview = visible.toString(2);
+        } catch (org.json.JSONException ignored) { /* The report can still be submitted. */ }
         TextView preview = add(box, reportPreview, 11,
                 Color.rgb(215, 225, 235), 10);
         preview.setTextIsSelectable(true);
@@ -702,7 +705,7 @@ public final class MainActivity extends Activity {
                 getPreferences(MODE_PRIVATE).edit().putBoolean(AUTO_REPORT_PREF, checked).apply());
         TextView outcome = add(box, "", 12, Color.rgb(255, 179, 163), 8);
         Button save = addButton(box, "Save report to Downloads");
-        Button send = addButton(box, "Send report to TORR3NT's Tech");
+        Button send = addButton(box, "Submit issue");
         save.setTextSize(13);
         send.setTextSize(13);
         save.setOnClickListener(view -> {
@@ -727,16 +730,16 @@ public final class MainActivity extends Activity {
             send.setEnabled(false);
             outcome.setText("Sending report…");
             worker.execute(() -> {
-                String caseId = null;
-                try { caseId = IssueReporter.upload(report); }
+                boolean sent = false;
+                try { IssueReporter.upload(report); sent = true; }
                 catch (Exception ignored) { /* Keep the report available to save. */ }
-                final String receipt = caseId;
+                final boolean received = sent;
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
-                    outcome.setText(receipt == null
-                            ? "Upload failed. Save the report and try again later."
-                            : "Report received. Case ID: " + receipt);
-                    send.setEnabled(receipt == null);
+                    outcome.setText(received
+                            ? "Thanks. The diagnostic report was sent."
+                            : "Upload failed. Save the report and try again later.");
+                    send.setEnabled(!received);
                 });
             });
         });
@@ -773,18 +776,18 @@ public final class MainActivity extends Activity {
                 if (signature.equals(preferences.getString(LAST_AUTO_REPORT_PREF, ""))
                         && now - preferences.getLong(LAST_AUTO_REPORT_AT_PREF, 0)
                         < 24L * 60 * 60 * 1000) return;
-                String caseId = IssueReporter.upload(report);
+                IssueReporter.upload(report);
                 preferences.edit().putString(LAST_AUTO_REPORT_PREF, signature)
                         .putLong(LAST_AUTO_REPORT_AT_PREF, now).apply();
                 runOnUiThread(() -> {
                     if (!isFinishing() && !isDestroyed()) {
-                        reportButton.setText("Report sent: " + caseId.substring(0, 8));
+                        reportButton.setText("Issue submitted");
                     }
                 });
             } catch (Exception ignored) {
                 runOnUiThread(() -> {
                     if (!isFinishing() && !isDestroyed()) {
-                        reportButton.setText("Report an issue (send failed)");
+                        reportButton.setText("Submit issue (send failed)");
                     }
                 });
             }
