@@ -20,3 +20,6 @@ private/
 **/v6-owner-profile.json
 *.apk
 !heat-live-collector/app/src/main/assets/*-template.apk
+# Cloudflare report receiver deployment state and local account binding
+reporting-worker/wrangler.toml
+reporting-worker/.wrangler/

@@ -1,0 +1,16 @@
+name = "vsee-builder-reports"
+main = "src/index.js"
+compatibility_date = "2026-12-29"
+workers_dev = true
+
+[triggers]
+crons = ["0 4 * * *"]
+
+[[routes]]
+pattern = "reports.torrentstech.com"
+custom_domain = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vsee-builder-reports"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"

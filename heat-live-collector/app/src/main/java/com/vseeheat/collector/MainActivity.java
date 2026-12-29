@@ -19,6 +19,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -30,6 +32,9 @@ public final class MainActivity extends Activity {
     private static final String AGREEMENT_PREF = "testing_terms_v2_accepted";
     private static final String AGREEMENT_TIME_PREF = "testing_terms_v2_accepted_at";
     private static final String BUILDER_STATUS_PREF = "builder_status";
+    private static final String AUTO_REPORT_PREF = "send_error_reports";
+    private static final String LAST_AUTO_REPORT_PREF = "last_auto_report";
+    private static final String LAST_AUTO_REPORT_AT_PREF = "last_auto_report_at";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private TextView status;
     private TextView heroTitle;
@@ -37,6 +42,7 @@ public final class MainActivity extends Activity {
     private TextView progress;
     private Button checkButton;
     private Button makeButton;
+    private Button reportButton;
     private TextView buildStatus;
     private ProgressBar workProgress;
     private final TextView[] appStates = new TextView[6];
@@ -206,6 +212,16 @@ public final class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(5)));
         workProgress.setVisibility(View.GONE);
 
+        reportButton = addButton(messages, "Report an issue");
+        LinearLayout.LayoutParams reportLayout = (LinearLayout.LayoutParams)
+                reportButton.getLayoutParams();
+        reportLayout.width = dp(220);
+        reportLayout.height = dp(42);
+        reportButton.setLayoutParams(reportLayout);
+        reportButton.setTextSize(12);
+        reportButton.setVisibility(View.GONE);
+        reportButton.setOnClickListener(view -> showIssueReport());
+
         LinearLayout controls = new LinearLayout(this);
         controls.setOrientation(LinearLayout.HORIZONTAL);
         bottom.addView(controls, new LinearLayout.LayoutParams(0, dp(67), 1));
@@ -374,6 +390,8 @@ public final class MainActivity extends Activity {
                     progress.setText("STARTUP NEEDS ATTENTION [" + stage + "]");
                     buildStatus.setText("No APKs were made. [" + stage + "]");
                     buildStatus.setVisibility(View.VISIBLE);
+                    reportButton.setVisibility(View.VISIBLE);
+                    maybeAutoReport(stage);
                     refreshButtons();
                     return;
                 }
@@ -402,6 +420,7 @@ public final class MainActivity extends Activity {
         heroTitle.setText("Checking compatibility…");
         heroBody.setText("Checking this V6 and all six installed apps.");
         status.setVisibility(View.GONE);
+        reportButton.setVisibility(View.GONE);
         for (int index = 0; index < appStates.length; index++) {
             setAppState(index, "CHECKING…", false);
         }
@@ -446,8 +465,16 @@ public final class MainActivity extends Activity {
                                     + "Only selected apps will be saved in Downloads.");
                             progress.setText("STEP 2 OF 2  /  " + count + " APPS SELECTED");
                         } else {
-                            heroTitle.setText("Heat Live setup needs attention");
-                            heroBody.setText(result.trustedUpdateDetected()
+                            boolean unknownBox = !result.deviceMatches
+                                    || !result.firmwareMatches;
+                            heroTitle.setText(unknownBox
+                                    ? "This V6 firmware is not verified"
+                                    : "Heat Live setup needs attention");
+                            heroBody.setText(unknownBox
+                                    ? "Box model or firmware differs from the tested V6 Plus. "
+                                            + "Select Report an issue to send the exact checks. "
+                                            + "Another reset is unlikely to help."
+                                    : result.trustedUpdateDetected()
                                     ? "The original live TV app has changed to version "
                                             + result.installedVersion + ". Compatible instructions "
                                             + "are not available yet. Check again later."
@@ -455,6 +482,17 @@ public final class MainActivity extends Activity {
                                             + "V6's setup, even if you only want other apps. "
                                             + "Review its tile, then try again.");
                             progress.setText("CHECK NEEDS ATTENTION");
+                        }
+                        boolean anyFailure = !ready;
+                        for (OtherHeatGate.Status other : others) {
+                            if (!other.supported()) anyFailure = true;
+                        }
+                        reportButton.setVisibility(View.VISIBLE);
+                        if (anyFailure) {
+                            recordStage("COMPATIBILITY_NEEDS_ATTENTION");
+                            maybeAutoReport("COMPATIBILITY_NEEDS_ATTENTION");
+                        } else {
+                            recordStage("COMPATIBILITY_MATCHED");
                         }
                         refreshButtons();
                         if (ready) makeButton.requestFocus();
@@ -507,6 +545,8 @@ public final class MainActivity extends Activity {
                             progress.setText("SETUP READY  /  MAKING " + apkCountLabel(count));
                         } else {
                             recordStage("SAVED".equals(result) ? stage : result);
+                            reportButton.setVisibility(View.VISIBLE);
+                            maybeAutoReport("SAVED".equals(result) ? stage : result);
                             buildAfterCollect = false;
                             workProgress.setVisibility(View.GONE);
                             heroTitle.setText("Setup needs attention");
@@ -573,6 +613,8 @@ public final class MainActivity extends Activity {
                 recordStage(stage);
                 workProgress.setProgress(exported ? 2 + count : workProgress.getProgress());
                 if (!exported) workProgress.setVisibility(View.GONE);
+                reportButton.setVisibility(View.VISIBLE);
+                if (!exported) maybeAutoReport(stage);
                 if (!exported) {
                     for (int index = 0; index < appStates.length; index++) {
                         if (selection[index]) {
@@ -608,6 +650,147 @@ public final class MainActivity extends Activity {
         });
     }
 
+    private void showIssueReport() {
+        if (busy) return;
+        reportButton.setEnabled(false);
+        worker.execute(() -> {
+            try {
+                JSONObject report = IssueReporter.collect(getApplicationContext(), lastStage());
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    reportButton.setEnabled(true);
+                    showIssueReportDialog(report);
+                });
+            } catch (Exception ignored) {
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    reportButton.setEnabled(true);
+                    Toast.makeText(this, "Could not prepare a report", Toast.LENGTH_LONG).show();
+                });
+            }
+        });
+    }
+
+    private void showIssueReportDialog(JSONObject report) {
+        Dialog dialog = new Dialog(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(25), dp(20), dp(25), dp(20));
+        box.setBackground(roundRect(Color.rgb(24, 39, 50),
+                Color.rgb(55, 112, 121), 16));
+        TextView heading = add(box, "Report an issue", 24, Color.WHITE, 8);
+        heading.setTypeface(null, Typeface.BOLD);
+        add(box, "Review the report below before sending. It includes the builder version, "
+                        + "box model and firmware, original app versions and file hashes, "
+                        + "and the failed checks. It does not include account details, "
+                        + "serial numbers, private app data, or generated APKs. "
+                        + "The report server will see your network IP when you send it.",
+                13, Color.rgb(190, 209, 220), 10);
+        String reportPreview;
+        try { reportPreview = report.toString(2); }
+        catch (org.json.JSONException ignored) { reportPreview = report.toString(); }
+        TextView preview = add(box, reportPreview, 11,
+                Color.rgb(215, 225, 235), 10);
+        preview.setTextIsSelectable(true);
+        CheckBox automatic = new CheckBox(this);
+        automatic.setText("Send future error reports automatically");
+        automatic.setTextColor(Color.WHITE);
+        automatic.setTextSize(13);
+        automatic.setChecked(getPreferences(MODE_PRIVATE).getBoolean(AUTO_REPORT_PREF, false));
+        box.addView(automatic);
+        automatic.setOnCheckedChangeListener((button, checked) ->
+                getPreferences(MODE_PRIVATE).edit().putBoolean(AUTO_REPORT_PREF, checked).apply());
+        TextView outcome = add(box, "", 12, Color.rgb(255, 179, 163), 8);
+        Button save = addButton(box, "Save report to Downloads");
+        Button send = addButton(box, "Send report to TORR3NT's Tech");
+        save.setTextSize(13);
+        send.setTextSize(13);
+        save.setOnClickListener(view -> {
+            save.setEnabled(false);
+            worker.execute(() -> {
+                String message;
+                try {
+                    message = "Saved " + IssueReporter.saveToDownloads(
+                            getApplicationContext(), report);
+                } catch (Exception ignored) {
+                    message = "Could not save the report to Downloads.";
+                }
+                final String result = message;
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    outcome.setText(result);
+                    save.setEnabled(true);
+                });
+            });
+        });
+        send.setOnClickListener(view -> {
+            send.setEnabled(false);
+            outcome.setText("Sending report…");
+            worker.execute(() -> {
+                String caseId = null;
+                try { caseId = IssueReporter.upload(report); }
+                catch (Exception ignored) { /* Keep the report available to save. */ }
+                final String receipt = caseId;
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    outcome.setText(receipt == null
+                            ? "Upload failed. Save the report and try again later."
+                            : "Report received. Case ID: " + receipt);
+                    send.setEnabled(receipt == null);
+                });
+            });
+        });
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(box);
+        dialog.setContentView(scroll);
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            android.view.WindowManager.LayoutParams attributes = dialog.getWindow().getAttributes();
+            attributes.width = Math.min(dp(750),
+                    getResources().getDisplayMetrics().widthPixels - dp(40));
+            attributes.height = Math.min(dp(600),
+                    getResources().getDisplayMetrics().heightPixels - dp(40));
+            dialog.getWindow().setAttributes(attributes);
+        }
+        send.requestFocus();
+    }
+
+    private String lastStage() {
+        return getSharedPreferences(BUILDER_STATUS_PREF, MODE_PRIVATE)
+                .getString("last_stage", "COMPATIBILITY_NEEDS_ATTENTION");
+    }
+
+    private void maybeAutoReport(String stage) {
+        if (!getPreferences(MODE_PRIVATE).getBoolean(AUTO_REPORT_PREF, false)) return;
+        worker.execute(() -> {
+            try {
+                JSONObject report = IssueReporter.collect(getApplicationContext(), stage);
+                String signature = stage + "|" + report.optString("firmware_fingerprint")
+                        + "|" + report.optJSONObject("heat_live_checks")
+                        + "|" + report.optJSONArray("original_apps");
+                long now = System.currentTimeMillis();
+                android.content.SharedPreferences preferences = getPreferences(MODE_PRIVATE);
+                if (signature.equals(preferences.getString(LAST_AUTO_REPORT_PREF, ""))
+                        && now - preferences.getLong(LAST_AUTO_REPORT_AT_PREF, 0)
+                        < 24L * 60 * 60 * 1000) return;
+                String caseId = IssueReporter.upload(report);
+                preferences.edit().putString(LAST_AUTO_REPORT_PREF, signature)
+                        .putLong(LAST_AUTO_REPORT_AT_PREF, now).apply();
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        reportButton.setText("Report sent: " + caseId.substring(0, 8));
+                    }
+                });
+            } catch (Exception ignored) {
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        reportButton.setText("Report an issue (send failed)");
+                    }
+                });
+            }
+        });
+    }
+
     private void refreshButtons() {
         if (checkButton == null || makeButton == null) return;
         checkButton.setEnabled(!busy);
@@ -615,6 +798,7 @@ public final class MainActivity extends Activity {
                 ? "Checking…" : "1   Check compatibility");
         int count = selectedCount();
         makeButton.setEnabled(!busy && verifiedUid >= 0 && count > 0);
+        if (reportButton != null) reportButton.setEnabled(!busy);
         makeButton.setText(busy && verifiedUid >= 0
                 ? "Making APKs…" : exported ? "2   Make " + apkCountLabel(count) + " again"
                 : count > 0 ? "2   Make " + apkCountLabel(count) : "2   Make APKs");
