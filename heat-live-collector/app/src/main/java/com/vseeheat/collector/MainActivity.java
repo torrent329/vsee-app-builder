@@ -682,7 +682,8 @@ public final class MainActivity extends Activity {
         heading.setTypeface(null, Typeface.BOLD);
         add(box, "Review the report below before sending. It includes the builder version, "
                         + "box model and firmware, original app versions and file hashes, "
-                        + "and the failed checks. It does not include account details, "
+                        + "and the failed checks. For a USB ADB error it also includes "
+                        + "read-only debugging state. It does not include account details, "
                         + "serial numbers, private app data, or generated APKs. "
                         + "The report server will see your network IP when you send it.",
                 13, Color.rgb(190, 209, 220), 10);
@@ -768,9 +769,11 @@ public final class MainActivity extends Activity {
         worker.execute(() -> {
             try {
                 JSONObject report = IssueReporter.collect(getApplicationContext(), stage);
-                String signature = stage + "|" + report.optString("firmware_fingerprint")
+                String signature = report.optString("builder_version") + "|" + stage
+                        + "|" + report.optString("firmware_fingerprint")
                         + "|" + report.optJSONObject("heat_live_checks")
-                        + "|" + report.optJSONArray("original_apps");
+                        + "|" + report.optJSONArray("original_apps")
+                        + "|" + report.optJSONObject("adb_access_checks");
                 long now = System.currentTimeMillis();
                 android.content.SharedPreferences preferences = getPreferences(MODE_PRIVATE);
                 if (signature.equals(preferences.getString(LAST_AUTO_REPORT_PREF, ""))

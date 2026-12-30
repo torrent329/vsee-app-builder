@@ -9,6 +9,11 @@ const GATES = [
 ];
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const SHA256 = /^[a-f0-9]{64}$/;
+const ADB_TEXT = /^[A-Za-z0-9_.,:+\-=]{1,64}$/;
+const ADB_FIELDS = [
+  "ro_debuggable", "adbd_service", "usb_config", "usb_state",
+  "wireless_adb", "adb_enabled",
+];
 
 function text(value, max) {
   return typeof value === "string" && value.length > 0 && value.length <= max
@@ -30,6 +35,13 @@ export function validateReport(report) {
   }
   if (!Array.isArray(report.original_apps) || report.original_apps.length !== 6) {
     return false;
+  }
+  if (report.adb_access_checks !== undefined) {
+    const access = report.adb_access_checks;
+    if (!access || typeof access !== "object" || Array.isArray(access)
+        || ADB_FIELDS.some((key) => typeof access[key] !== "string"
+          || !ADB_TEXT.test(access[key]))
+        || typeof access.usb_adb_endpoint_present !== "boolean") return false;
   }
   return report.original_apps.every((app, index) => {
     if (!app || app.package !== PACKAGES[index]
@@ -69,6 +81,14 @@ function normalize(report) {
         ...(app.read_error === true ? { read_error: true } : {}),
       } : {}),
     })),
+    ...(report.adb_access_checks ? {
+      adb_access_checks: {
+        ...Object.fromEntries(ADB_FIELDS.map((key) => [key,
+          report.adb_access_checks[key]])),
+        usb_adb_endpoint_present:
+          report.adb_access_checks.usb_adb_endpoint_present,
+      },
+    } : {}),
   };
 }
 

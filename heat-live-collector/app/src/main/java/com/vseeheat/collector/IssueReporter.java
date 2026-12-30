@@ -9,6 +9,7 @@ import android.content.pm.Signature;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.Settings;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -23,6 +24,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.NoSuchAlgorithmException;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 /** A bounded, owner-reviewed technical report. Never reads app data or credentials. */
 final class IssueReporter {
@@ -66,7 +68,58 @@ final class IssueReporter {
         JSONArray apps = new JSONArray();
         for (String packageName : PACKAGES) apps.put(inspectPackage(context, packageName));
         report.put("original_apps", apps);
+        if ("ADB_USB_CHECK_FAILED".equals(stage)) {
+            report.put("adb_access_checks", inspectAdbAccess(context));
+        }
         return report;
+    }
+
+    /** Read-only state used by the startup check; no device identifiers or app data. */
+    private static JSONObject inspectAdbAccess(Context context) throws JSONException {
+        JSONObject state = new JSONObject();
+        state.put("ro_debuggable", property("ro.debuggable"));
+        state.put("adbd_service", property("init.svc.adbd"));
+        state.put("usb_config", property("sys.usb.config"));
+        state.put("usb_state", property("sys.usb.state"));
+        state.put("wireless_adb", property("persist.adb.tls_server.enable"));
+        state.put("usb_adb_endpoint_present", new File("/dev/usb-ffs/adb/ep0").exists());
+        try {
+            String setting = Settings.Global.getString(context.getContentResolver(),
+                    "adb_enabled");
+            state.put("adb_enabled", simpleValue(setting));
+        } catch (RuntimeException unavailable) {
+            state.put("adb_enabled", "unavailable");
+        }
+        return state;
+    }
+
+    private static String property(String key) {
+        Process process = null;
+        try {
+            process = new ProcessBuilder("/system/bin/getprop", key).start();
+            if (!process.waitFor(2, TimeUnit.SECONDS) || process.exitValue() != 0) {
+                return "unavailable";
+            }
+            byte[] output = process.getInputStream().readNBytes(128);
+            return simpleValue(new String(output, StandardCharsets.UTF_8).trim());
+        } catch (Exception unavailable) {
+            return "unavailable";
+        } finally {
+            if (process != null) process.destroy();
+        }
+    }
+
+    private static String simpleValue(String value) {
+        if (value == null || value.isEmpty()) return "empty";
+        if (value.length() > 64) return "other";
+        for (int index = 0; index < value.length(); index++) {
+            char ch = value.charAt(index);
+            if (!(ch >= 'a' && ch <= 'z') && !(ch >= 'A' && ch <= 'Z')
+                    && !(ch >= '0' && ch <= '9') && "_.,:+-=".indexOf(ch) < 0) {
+                return "other";
+            }
+        }
+        return value;
     }
 
     private static JSONObject inspectPackage(Context context, String packageName)

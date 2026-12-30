@@ -83,6 +83,34 @@ test("a firmware mismatch report is accepted without owner secrets", async () =>
   assert.equal(db.rows[0].report.ip, undefined);
 });
 
+test("USB ADB diagnostics are retained with bounded values", async () => {
+  const db = database();
+  const env = { DB: db, REPORT_SALT: "test-salt" };
+  const report = sample();
+  report.error_stage = "ADB_USB_CHECK_FAILED";
+  report.adb_access_checks = {
+    ro_debuggable: "1",
+    adbd_service: "stopped",
+    usb_config: "mtp,adb",
+    usb_state: "mtp",
+    wireless_adb: "0",
+    adb_enabled: "0",
+    usb_adb_endpoint_present: false,
+    ignored_extra: "not stored",
+  };
+  assert.equal((await worker.fetch(request(report), env)).status, 201);
+  assert.equal(db.rows[0].report.adb_access_checks.usb_config, "mtp,adb");
+  assert.equal(db.rows[0].report.adb_access_checks.ignored_extra, undefined);
+
+  const bad = sample();
+  bad.adb_access_checks = { ...report.adb_access_checks,
+    usb_config: "<script>alert(1)</script>" };
+  assert.equal((await worker.fetch(request(bad), env)).status, 400);
+  bad.adb_access_checks.usb_config = null;
+  assert.equal((await worker.fetch(request(bad), env)).status, 400);
+  assert.equal(db.rows.length, 1);
+});
+
 test("bad and oversized reports are rejected", async () => {
   const env = { DB: database(), REPORT_SALT: "test-salt" };
   const bad = sample();
