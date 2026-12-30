@@ -25,8 +25,12 @@ import java.util.zip.ZipFile;
 /** Checks the exact original APK used by the saved Heat Live prototype. */
 final class HeatLiveGate {
     private static final String PACKAGE = "com.google.heatlive";
-    private static final String FIRMWARE_FINGERPRINT =
+    private static final String FIRMWARE_FINGERPRINT_07141701 =
             "Amlogic/qurra/qurra:14/UD2A.240505.001.W1/define07141701:userdebug/dev-keys";
+    private static final String FIRMWARE_FINGERPRINT_11191002 =
+            "Amlogic/qurra/qurra:14/UD2A.240505.001.W1/define11191002:userdebug/dev-keys";
+    private static final String FIRMWARE_FINGERPRINT_09141849 =
+            "Amlogic/qurra/qurra:14/UD2A.240505.001.W1/define09141849:userdebug/dev-keys";
     private static final String VERSION_594 = "5.9.4";
     private static final String VERSION_595 = "5.9.5";
     private static final long APK_BYTES_594 = 24_045_136L;
@@ -54,7 +58,7 @@ final class HeatLiveGate {
         // The generic shell ro.product values are different on this firmware.
         boolean deviceMatches = "chke".equals(Build.MANUFACTURER)
                 && "V6-Plus".equals(Build.MODEL);
-        boolean firmwareMatches = FIRMWARE_FINGERPRINT.equals(Build.FINGERPRINT);
+        boolean firmwareMatches = approvedFirmwareFingerprint(Build.FINGERPRINT);
         boolean vendorServiceMatches = VendorServiceGate.isTrusted(context);
         boolean originalFound = false;
         boolean versionMatches = false;
@@ -134,6 +138,12 @@ final class HeatLiveGate {
                 singleApk, apkReadable, apkMatches, payloadMatches,
                 vendorServiceMatches, ownerUser, originalUid,
                 installedVersion, installedVersionCode, remoteSpec);
+    }
+
+    static boolean approvedFirmwareFingerprint(String fingerprint) {
+        return FIRMWARE_FINGERPRINT_07141701.equals(fingerprint)
+                || FIRMWARE_FINGERPRINT_11191002.equals(fingerprint)
+                || FIRMWARE_FINGERPRINT_09141849.equals(fingerprint);
     }
 
     static boolean approvedVersion(String name, long code) {

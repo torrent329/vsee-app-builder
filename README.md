@@ -6,7 +6,7 @@ The screen has two actions: **Check compatibility** and **Make APKs**. The build
 
 ## Current status
 
-Version **0.7.21** (`versionCode` 28) supports the original Heat Live 6.1.3 and HeatVod 7.0.5 through signed catalog revision 7. Install this builder version before checking those updates; earlier builder versions cannot verify revision 7's new signing key. The builder still checks exact original APK fingerprints and can use an already open, verified root ADB session without closing it. See [what changed in 0.7.21](docs/RELEASE-0.7.21.md) and [supported versions](docs/SUPPORTED-APPS.md).
+Version **0.7.24** (`versionCode` 31) recognizes two additional V6 Plus firmware fingerprints reported by owners. Heat Live 6.0.2 and 6.1.3 remain covered by signed catalog revision 7. The builder still checks the original app's signer and exact APK or content fingerprint, and it can use an already open, verified root ADB session without closing it. See [what changed in 0.7.24](docs/RELEASE-0.7.24.md) and [supported versions](docs/SUPPORTED-APPS.md).
 
 On 2026-12-24, version 0.7.21 matched all six originals on a V6 Plus with Heat Live 6.1.3 and HeatVod 7.0.5 and exported six APKs to Downloads. The two newly generated files passed package and Android signature checks. HeatVod 7.0.5 installed and opened to its populated home screen on the source box. Heat Live 6.1.3 reached its main activity but displayed a black screen; the original Heat Live did the same on that box. Playback on another device was not tested for these updates.
 
