@@ -14,6 +14,10 @@ const ADB_FIELDS = [
   "ro_debuggable", "adbd_service", "usb_config", "usb_state",
   "wireless_adb", "adb_enabled",
 ];
+const ADB_OPTIONAL_FIELDS = [
+  "adb_tcp_port", "persist_adb_tcp_port", "usb_configfs", "build_type",
+];
+const ADB_OPTIONAL_BOOLEANS = ["app_uid_is_system", "app_is_system_package"];
 
 function text(value, max) {
   return typeof value === "string" && value.length > 0 && value.length <= max
@@ -41,6 +45,10 @@ export function validateReport(report) {
     if (!access || typeof access !== "object" || Array.isArray(access)
         || ADB_FIELDS.some((key) => typeof access[key] !== "string"
           || !ADB_TEXT.test(access[key]))
+        || ADB_OPTIONAL_FIELDS.some((key) => access[key] !== undefined
+          && (typeof access[key] !== "string" || !ADB_TEXT.test(access[key])))
+        || ADB_OPTIONAL_BOOLEANS.some((key) => access[key] !== undefined
+          && typeof access[key] !== "boolean")
         || typeof access.usb_adb_endpoint_present !== "boolean") return false;
   }
   return report.original_apps.every((app, index) => {
@@ -84,6 +92,12 @@ function normalize(report) {
     ...(report.adb_access_checks ? {
       adb_access_checks: {
         ...Object.fromEntries(ADB_FIELDS.map((key) => [key,
+          report.adb_access_checks[key]])),
+        ...Object.fromEntries(ADB_OPTIONAL_FIELDS.filter((key) =>
+          report.adb_access_checks[key] !== undefined).map((key) => [key,
+          report.adb_access_checks[key]])),
+        ...Object.fromEntries(ADB_OPTIONAL_BOOLEANS.filter((key) =>
+          report.adb_access_checks[key] !== undefined).map((key) => [key,
           report.adb_access_checks[key]])),
         usb_adb_endpoint_present:
           report.adb_access_checks.usb_adb_endpoint_present,

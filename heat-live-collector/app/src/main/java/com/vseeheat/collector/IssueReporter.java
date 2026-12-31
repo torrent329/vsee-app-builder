@@ -68,7 +68,7 @@ final class IssueReporter {
         JSONArray apps = new JSONArray();
         for (String packageName : PACKAGES) apps.put(inspectPackage(context, packageName));
         report.put("original_apps", apps);
-        if ("ADB_USB_CHECK_FAILED".equals(stage)) {
+        if (stage != null && stage.startsWith("ADB_") && stage.endsWith("_FAILED")) {
             report.put("adb_access_checks", inspectAdbAccess(context));
         }
         return report;
@@ -82,6 +82,14 @@ final class IssueReporter {
         state.put("usb_config", property("sys.usb.config"));
         state.put("usb_state", property("sys.usb.state"));
         state.put("wireless_adb", property("persist.adb.tls_server.enable"));
+        state.put("adb_tcp_port", property("service.adb.tcp.port"));
+        state.put("persist_adb_tcp_port", property("persist.adb.tcp.port"));
+        state.put("usb_configfs", property("sys.usb.configfs"));
+        state.put("build_type", property("ro.build.type"));
+        state.put("app_uid_is_system", android.os.Process.myUid()
+                == android.os.Process.SYSTEM_UID);
+        state.put("app_is_system_package", (context.getApplicationInfo().flags
+                & ApplicationInfo.FLAG_SYSTEM) != 0);
         state.put("usb_adb_endpoint_present", new File("/dev/usb-ffs/adb/ep0").exists());
         try {
             String setting = Settings.Global.getString(context.getContentResolver(),

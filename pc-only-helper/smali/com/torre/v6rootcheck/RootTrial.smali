@@ -3441,7 +3441,23 @@
 
     move-result v0
 
+    if-nez v0, :v088_debuggable_ok
+
+    const-string v0, "ro.build.fingerprint"
+
+    invoke-static {v0}, Lcom/torre/v6rootcheck/RootTrial;->property(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    const-string v2, "Amlogic/qurra/qurra:14/UD2A.240505.001.W1/define11191002:userdebug/dev-keys"
+
+    invoke-virtual {v2, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
     if-eqz v0, :cond_8
+
+    :v088_debuggable_ok
 
     .line 171
     const-string v0, "init.svc.adbd"

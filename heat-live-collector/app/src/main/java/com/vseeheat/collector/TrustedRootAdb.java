@@ -24,6 +24,8 @@ final class TrustedRootAdb {
     private static final String PC_ONLY_BASE = "/data/system/v6-pc-only-adb";
     private static final String LISTEN_PROPERTY = "service.adb.listen_addrs";
     private static final String ROOT_PROPERTY = "service.adb.root";
+    private static final String V088_FINGERPRINT =
+            "Amlogic/qurra/qurra:14/UD2A.240505.001.W1/define11191002:userdebug/dev-keys";
     private static final String BOOT_ID = "/proc/sys/kernel/random/boot_id";
     private final String socketPath;
     private final boolean externalTcp;
@@ -40,8 +42,7 @@ final class TrustedRootAdb {
                     "service.adb.tcp.port").trim())
                     || !"running".equals(commandOutput("/system/bin/getprop",
                     "init.svc.adbd").trim())
-                    || !"1".equals(commandOutput("/system/bin/getprop",
-                    "ro.debuggable").trim())
+                    || !debuggableBuild()
                     || !"1".equals(commandOutput("/system/bin/getprop",
                     ROOT_PROPERTY).trim())) throw new IOException();
             String secure = commandOutput("/system/bin/getprop", "ro.adb.secure").trim();
@@ -88,6 +89,13 @@ final class TrustedRootAdb {
     }
 
     boolean isExternalTcp() { return externalTcp; }
+
+    private static boolean debuggableBuild() throws IOException {
+        String value = commandOutput("/system/bin/getprop", "ro.debuggable").trim();
+        if ("1".equals(value)) return true;
+        return "0".equals(value) && V088_FINGERPRINT.equals(commandOutput(
+                "/system/bin/getprop", "ro.build.fingerprint").trim());
+    }
 
     void verifyRootShell() throws IOException {
         if (!"0".equals(run(Read.UID).trim())) throw new IOException();

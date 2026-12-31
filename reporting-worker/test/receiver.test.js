@@ -95,11 +95,19 @@ test("USB ADB diagnostics are retained with bounded values", async () => {
     usb_state: "mtp",
     wireless_adb: "0",
     adb_enabled: "0",
+    adb_tcp_port: "empty",
+    persist_adb_tcp_port: "empty",
+    usb_configfs: "2",
+    build_type: "userdebug",
+    app_uid_is_system: false,
+    app_is_system_package: false,
     usb_adb_endpoint_present: false,
     ignored_extra: "not stored",
   };
   assert.equal((await worker.fetch(request(report), env)).status, 201);
   assert.equal(db.rows[0].report.adb_access_checks.usb_config, "mtp,adb");
+  assert.equal(db.rows[0].report.adb_access_checks.app_uid_is_system, false);
+  assert.equal(db.rows[0].report.adb_access_checks.adb_tcp_port, "empty");
   assert.equal(db.rows[0].report.adb_access_checks.ignored_extra, undefined);
 
   const bad = sample();
@@ -107,6 +115,12 @@ test("USB ADB diagnostics are retained with bounded values", async () => {
     usb_config: "<script>alert(1)</script>" };
   assert.equal((await worker.fetch(request(bad), env)).status, 400);
   bad.adb_access_checks.usb_config = null;
+  assert.equal((await worker.fetch(request(bad), env)).status, 400);
+  bad.adb_access_checks.usb_config = "mtp,adb";
+  bad.adb_access_checks.adb_tcp_port = "<script>bad</script>";
+  assert.equal((await worker.fetch(request(bad), env)).status, 400);
+  bad.adb_access_checks.adb_tcp_port = "empty";
+  bad.adb_access_checks.app_uid_is_system = "false";
   assert.equal((await worker.fetch(request(bad), env)).status, 400);
   assert.equal(db.rows.length, 1);
 });

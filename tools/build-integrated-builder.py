@@ -24,7 +24,7 @@ TOOLS = Path(os.environ.get("APKTOOLS_HOME", Path.home() / "APKTools"))
 SDK = Path(os.environ.get("ANDROID_HOME", TOOLS / "android-sdk"))
 BUILDER = COLLECTOR / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
 HELPER_SOURCE = PROJECT / "pc-only-helper"
-HELPER_DEX_SHA256 = "d37aa5cf58787c1186babaa9dc2335708ce54026ecb405de8fa5fd3e327973b4"
+HELPER_DEX_SHA256 = "406a912a1dd82c5086c6dccc7cae3199d427da3277c90568790aa464be0afd7d"
 PREVIEW_SIGNER_SHA256 = "a5f732b71bdd37230b5305a45dc8e027065d6475a6e963486000b22763733d70"
 
 

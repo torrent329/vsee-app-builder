@@ -23,6 +23,8 @@ final class EmbeddedRootAdb {
 
     private static final ComponentName VENDOR = new ComponentName(
             "com.define.shellservice", "com.define.shellservice.ShellService");
+    private static final String V088_FINGERPRINT =
+            "Amlogic/qurra/qurra:14/UD2A.240505.001.W1/define11191002:userdebug/dev-keys";
 
     private EmbeddedRootAdb() {}
 
@@ -84,7 +86,9 @@ final class EmbeddedRootAdb {
         String config = prop("sys.usb.config");
         String state = prop("sys.usb.state");
         String tls = prop("persist.adb.tls_server.enable");
-        if (!"1".equals(prop("ro.debuggable"))
+        String debuggable = prop("ro.debuggable");
+        if (!("1".equals(debuggable) || ("0".equals(debuggable)
+                && V088_FINGERPRINT.equals(prop("ro.build.fingerprint"))))
                 || !"stopped".equals(prop("init.svc.adbd"))
                 || new File("/dev/usb-ffs/adb/ep0").exists()
                 || !("".equals(tls) || "0".equals(tls))) return false;
@@ -102,7 +106,10 @@ final class EmbeddedRootAdb {
                 + "state=$(/system/bin/getprop sys.usb.state) || exit 1\n"
                 + "tls=$(/system/bin/getprop persist.adb.tls_server.enable) || exit 1\n"
                 + "adb_setting=$(/system/bin/settings get global adb_enabled) || exit 1\n"
-                + "[ \"$debug\" = 1 ] && [ \"$adbd\" = stopped ] && [ \"$config\" = adb ] "
+                + "fingerprint=$(/system/bin/getprop ro.build.fingerprint) || exit 1\n"
+                + "{ [ \"$debug\" = 1 ] || { [ \"$debug\" = 0 ] "
+                + "&& [ \"$fingerprint\" = '" + V088_FINGERPRINT + "' ]; }; } "
+                + "&& [ \"$adbd\" = stopped ] && [ \"$config\" = adb ] "
                 + "&& [ -z \"$state\" ] && [ ! -e /dev/usb-ffs/adb/ep0 ] "
                 + "&& [ \"$adb_setting\" = 0 ] || exit 1\n"
                 + "case \"$tls\" in ''|0) ;; *) exit 1;; esac\n"
